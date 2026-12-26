@@ -1,0 +1,201 @@
+/* ==========================================================================
+   THE FORGOTTEN ARCHIVE — DESIGN TOKENS & PRIMITIVES
+   ========================================================================== */
+
+@import url('https://googleapis.com');
+
+:root {
+  /* --- Surface Colors --- */
+  --bg-desk: #F2EFE9;
+  --folder-manila: #E5D9C3;
+  --folder-kraft: #D2C1A5;
+  --folder-sage: #CBD2C6;
+  --paper-insert: #FAF8F5;
+
+  /* --- Ink & Accent Colors --- */
+  --ink-primary: #23211E;
+  --ink-muted: #6E685F;
+  --accent-stamp: #C84B31;
+  --border-crease: rgba(35, 33, 30, 0.14);
+
+  /* --- Typography --- */
+  --font-mono: 'IBM Plex Mono', monospace;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-hand: 'Caveat', cursive;
+
+  /* --- Elevation & Shadows --- */
+  --shadow-stack: 0 -4px 12px rgba(35, 33, 30, 0.06), 0 -1px 2px rgba(35, 33, 30, 0.12);
+  --shadow-lifted: 0 14px 28px rgba(35, 33, 30, 0.14), 0 4px 8px rgba(35, 33, 30, 0.08);
+  --shadow-slip: 0 2px 6px rgba(35, 33, 30, 0.08);
+
+  /* --- Physics & Motion --- */
+  --ease-paper: cubic-bezier(0.22, 1, 0.36, 1);
+  --speed-riffle: 220ms;
+  --speed-pull: 480ms;
+
+  /* --- Geometry & Spacing --- */
+  --radius-folder: 10px;
+  --radius-tab: 8px 12px 0 0;
+  --radius-slip: 4px;
+  --tab-height: 34px;
+}
+
+/* ==========================================================================
+   BASE & DESK SURFACE
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg-desk);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Subtle tactile paper grain overlay */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://w3.org id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+}
+
+/* ==========================================================================
+   FOLDER & TAB PRIMITIVES
+   ========================================================================== */
+
+.archive-drawer {
+  max-width: 820px;
+  margin: 4rem auto;
+  padding: 2rem 1.5rem 6rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.folder {
+  position: relative;
+  background-color: var(--folder-manila);
+  border: 1px solid var(--border-crease);
+  border-radius: var(--radius-folder);
+  box-shadow: var(--shadow-stack);
+  padding: 1.5rem;
+  margin-top: -42px; /* Creates the overlapping drawer stack */
+  cursor: pointer;
+  transform-origin: center bottom;
+  transition:
+    transform var(--speed-riffle) var(--ease-paper),
+    box-shadow var(--speed-riffle) var(--ease-paper);
+  will-change: transform;
+}
+
+.folder:first-child {
+  margin-top: 0;
+}
+
+/* Stock color variations */
+.folder[data-stock="kraft"] { background-color: var(--folder-kraft); }
+.folder[data-stock="sage"]  { background-color: var(--folder-sage); }
+
+/* Folder Tab */
+.folder__tab {
+  position: absolute;
+  top: calc(var(--tab-height) * -1);
+  left: 24px;
+  height: var(--tab-height);
+  padding: 0 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  background-color: inherit;
+  border: 1px solid var(--border-crease);
+  border-bottom: none;
+  border-radius: var(--radius-tab);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-primary);
+}
+
+/* Staggered tab positions so stacked tabs stay visible */
+.folder:nth-child(3n + 2) .folder__tab { left: 32%; }
+.folder:nth-child(3n + 3) .folder__tab { left: 60%; }
+
+/* Hover "Riffle" Interaction */
+.folder:hover,
+.folder:focus-visible {
+  transform: translateY(-18px) rotate(-0.5deg);
+  box-shadow: var(--shadow-lifted);
+  outline: none;
+}
+
+/* ==========================================================================
+   THE SLIP (INDEX CARD & DEMO CONTAINER)
+   ========================================================================== */
+
+.folder__slip {
+  background-color: var(--paper-insert);
+  border: 1px solid var(--border-crease);
+  border-radius: var(--radius-slip);
+  box-shadow: var(--shadow-slip);
+  padding: 1.25rem;
+  transition: transform var(--speed-riffle) var(--ease-paper);
+}
+
+/* Parallax peek when parent folder is hovered */
+.folder:hover .folder__slip {
+  transform: translateY(-6px) rotate(0.4deg);
+}
+
+/* ==========================================================================
+   TYPOGRAPHY & STAMP UTILITIES
+   ========================================================================== */
+
+.meta-label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  letter-spacing: 0.04em;
+}
+
+.marginalia {
+  font-family: var(--font-hand);
+  font-size: 1.15rem;
+  color: var(--ink-muted);
+  display: inline-block;
+  transform: rotate(-1.5deg);
+}
+
+.stamp {
+  display: inline-block;
+  padding: 0.15rem 0.45rem;
+  border: 1.5px solid var(--accent-stamp);
+  border-radius: 2px;
+  color: var(--accent-stamp);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: rotate(-2deg);
+  opacity: 0.88;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .folder,
+  .folder__slip {
+    transition: none;
+  }
+}

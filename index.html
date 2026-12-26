@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Logan's Forgotten Archive — Web Demos</title>
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="desk.css" />
+</head>
+<body>
+
+  <header class="archive-header">
+    <span class="meta-label">DRAWER 01 // EXPERIMENTS &amp; TOYS</span>
+    <h1>Assorted Web Artifacts</h1>
+    <p class="marginalia">filed away and mostly forgotten — click a tab to inspect</p>
+  </header>
+
+  <!-- Stacked folders get injected here by app.js -->
+  <main id="drawer" class="archive-drawer" aria-label="Demo Archive Drawer"></main>
+
+  <!-- Active "Desk" view when a folder is pulled open -->
+  <div id="desk-backdrop" class="desk-backdrop" hidden>
+    <article id="open-folder" class="open-folder" role="dialog" aria-modal="true">
+      <div class="open-folder__header">
+        <div>
+          <span id="open-id" class="meta-label"></span>
+          <h2 id="open-title"></h2>
+        </div>
+        <button id="close-folder" class="close-btn" aria-label="Put folder back">[ PUT BACK / ESC ]</button>
+      </div>
+
+      <div class="folder__slip open-folder__slip">
+        <!-- Live demo loads here -->
+        <div id="demo-stage" class="demo-stage"></div>
+        <div class="demo-notes">
+          <p id="open-desc"></p>
+          <span id="open-note" class="marginalia"></span>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

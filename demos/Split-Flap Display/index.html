@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Split-Flap Display</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600&display=swap">
+  <style>
+  
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #1C1B19;
+      color: #F2EFE9;
+      font-family: 'IBM Plex Mono', monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.5rem;
+      padding: 1rem;
+      user-select: none;
+    }
+
+    .board {
+      display: flex;
+      gap: 6px;
+      padding: 14px;
+      background: #11100F;
+      border: 2px solid #33302C;
+      border-radius: 8px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5), inset 0 2px 4px rgba(255, 255, 255, 0.05);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .flap-unit {
+      position: relative;
+      width: 44px;
+      height: 64px;
+      background: #262421;
+      border-radius: 4px;
+      perspective: 400px;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Horizontal split seam across the middle */
+    .flap-unit::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 2px;
+      background: #0D0C0B;
+      transform: translateY(-50%);
+      z-index: 10;
+    }
+
+    .half {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 50%;
+      overflow: hidden;
+      background: #2A2824;
+      color: #F5F2EB;
+      font-size: 2.1rem;
+      font-weight: 600;
+      display: flex;
+      justify-content: center;
+      backface-visibility: hidden;
+    }
+
+    .half span {
+      position: absolute;
+      height: 64px;
+      line-height: 64px;
+    }
+
+    .top {
+      top: 0;
+      border-radius: 4px 4px 0 0;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.4);
+    }
+    .top span { top: 0; }
+
+    .bottom {
+      bottom: 0;
+      border-radius: 0 0 4px 4px;
+      background: #23211E;
+    }
+    .bottom span { bottom: 0; }
+
+    /* Animated falling leaf */
+    .leaf-top {
+      transform-origin: bottom center;
+      z-index: 5;
+      animation: flipDownTop 90ms ease-in forwards;
+    }
+
+    .leaf-bottom {
+      transform-origin: top center;
+      transform: rotateX(90deg);
+      z-index: 6;
+      animation: flipDownBottom 90ms 90ms ease-out forwards;
+    }
+
+    @keyframes flipDownTop {
+      to { transform: rotateX(-90deg); }
+    }
+
+    @keyframes flipDownBottom {
+      to { transform: rotateX(0deg); }
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    input {
+      background: #262421;
+      border: 1px solid #4A4640;
+      border-radius: 4px;
+      padding: 0.5rem 0.75rem;
+      color: #F2EFE9;
+      font-family: inherit;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      width: 190px;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #C84B31;
+    }
+
+    button {
+      background: #C84B31;
+      color: #FAF8F5;
+      border: none;
+      border-radius: 4px;
+      padding: 0.5rem 0.9rem;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: #33302C;
+    }
+
+    button:hover { opacity: 0.9; }
+  </style>
+</head>
+<body>
+
+  <div id="board" class="board"></div>
+
+  <div class="controls">
+    <input id="msg-input" type="text" maxlength="12" placeholder="TYPE MESSAGE..." />
+    <button id="flip-btn">FLIP TEXT</button>
+    <button id="clock-btn" class="secondary">LIVE CLOCK</button>
+  </div>
+
+  <script>
+    const CHARS = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:.-!?";
+    const SLOTS = 12;
+    const boardEl = document.getElementById('board');
+    const inputEl = document.getElementById('msg-input');
+    let clockInterval = null;
+    let audioCtx = null;
+
+    // Synthesize a tiny mechanical plastic flap click
+    function playClick() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(160 + Math.random() * 40, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(45, audioCtx.currentTime + 0.025);
+        gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.025);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.025);
+      } catch (e) {}
+    }
+
+    // Build the 12 mechanical flap units
+    const units = Array.from({ length: SLOTS }, () => {
+      const el = document.createElement('div');
+      el.className = 'flap-unit';
+      el.innerHTML = `
+        <div class="half top"><span> </span></div>
+        <div class="half bottom"><span> </span></div>
+      `;
+      boardEl.appendChild(el);
+      return { el, current: ' ', timer: null };
+    });
+
+    function stepFlap(unit, nextChar) {
+      const prevChar = unit.current;
+      unit.current = nextChar;
+
+      const topStatic = unit.el.querySelector('.top span');
+      const bottomStatic = unit.el.querySelector('.bottom span');
+
+      // Clean up any unfinished animation leaves
+      unit.el.querySelectorAll('.leaf-top, .leaf-bottom').forEach(n => n.remove());
+
+      topStatic.textContent = nextChar;
+      bottomStatic.textContent = prevChar;
+
+      const leafTop = document.createElement('div');
+      leafTop.className = 'half top leaf-top';
+      leafTop.innerHTML = `<span>${prevChar}</span>`;
+
+      const leafBottom = document.createElement('div');
+      leafBottom.className = 'half bottom leaf-bottom';
+      leafBottom.innerHTML = `<span>${nextChar}</span>`;
+
+      unit.el.append(leafTop, leafBottom);
+      playClick();
+
+      setTimeout(() => {
+        bottomStatic.textContent = nextChar;
+        leafTop.remove();
+        leafBottom.remove();
+      }, 185);
+    }
+
+    function setUnitTarget(unit, targetChar) {
+      clearInterval(unit.timer);
+      const safeTarget = CHARS.includes(targetChar) ? targetChar : ' ';
+      if (unit.current === safeTarget) return;
+
+      unit.timer = setInterval(() => {
+        if (unit.current === safeTarget) {
+          clearInterval(unit.timer);
+          return;
+        }
+        const nextIdx = (CHARS.indexOf(unit.current) + 1) % CHARS.length;
+        stepFlap(unit, CHARS[nextIdx]);
+      }, 55);
+    }
+
+    function displayWord(text) {
+      const padded = text.toUpperCase().padEnd(SLOTS, ' ').slice(0, SLOTS);
+      units.forEach((unit, i) => {
+        setTimeout(() => setUnitTarget(unit, padded[i]), i * 45);
+      });
+    }
+
+    function startClock() {
+      clearInterval(clockInterval);
+      const update = () => {
+        const now = new Date();
+        const timeStr = now.toTimeString().slice(0, 8); // HH:MM:SS
+        displayWord(`  ${timeStr}  `);
+      };
+      update();
+      clockInterval = setInterval(update, 1000);
+    }
+
+    document.getElementById('flip-btn').addEventListener('click', () => {
+      clearInterval(clockInterval);
+      displayWord(inputEl.value || 'HELLO WORLD!');
+    });
+
+    inputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        clearInterval(clockInterval);
+        displayWord(inputEl.value || 'HELLO WORLD!');
+      }
+    });
+
+    document.getElementById('clock-btn').addEventListener('click', startClock);
+
+    // Boot up in Live Clock mode
+    startClock();
+  </script>
+</body>
+</html>
